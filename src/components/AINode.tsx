@@ -1,72 +1,44 @@
 'use client';
 
-import { useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
-import { MeshTransmissionMaterial, Edges, Text, Billboard } from '@react-three/drei';
-import * as THREE from 'three';
+import { Text, Billboard, PresentationControls } from '@react-three/drei';
+import { useTheme } from '@/context/ThemeContext';
 
-interface AINodeProps {
-  position?: [number, number, number];
-  color?: string;
-}
+interface NodeProps { position?: [number, number, number]; color?: string; }
 
-export default function AINode({ position = [0, 0, 0], color = "#10b981" }: AINodeProps) {
-  const floatGroupRef = useRef<THREE.Group>(null);
-  const outerRef = useRef<THREE.Mesh>(null);
-  const innerRef = useRef<THREE.Mesh>(null);
+export default function AINode({ position = [0, 0, 0], color = "#10b981" }: NodeProps) {
+  const { isDarkMode, language } = useTheme();
 
-  useFrame((state, delta) => {
-    // فقط کره‌ها می‌چرخند
-    if (outerRef.current && innerRef.current) {
-      outerRef.current.rotation.y += delta * 0.15;
-      outerRef.current.rotation.x += delta * 0.2;
+  const headingColor = isDarkMode ? "#ffffff" : "#0f172a";
+  const subHeadingColor = isDarkMode ? color : "#334155";
+  const textColor = isDarkMode ? "#cbd5e1" : "#475569";
+  const wireframeColor = isDarkMode ? color : "#64748b"; 
+  const coreColor = isDarkMode ? "#ffffff" : color;
 
-      innerRef.current.rotation.y -= delta * 0.3;
-      innerRef.current.rotation.x -= delta * 0.1;
-    }
-
-    if (floatGroupRef.current) {
-      floatGroupRef.current.position.y = Math.sin(state.clock.elapsedTime * 1.5) * 0.1;
-    }
-  });
+  const textHeading = language === 'fa' ? "هوش مصنوعی" : "AI & AUTOMATION";
+  const textSubHeading = language === 'fa' ? "مهندسی جریان کار" : "WORKFLOW ENGINEERING";
+  const textFloat1 = language === 'fa' ? "یکپارچه‌سازی LLM" : "LLM Integrations";
+  const textFloat2 = language === 'fa' ? "پایپ‌لاین‌های اتوماسیون" : "Automation Pipelines";
+  
+  const fontUrl = language === 'fa' ? "/Vazirmatn-Bold.ttf" : undefined;
 
   return (
     <group position={position}>
       <Billboard position={[0, 3.2, 0]}>
-        <Text position={[0, 0, 0]} fontSize={0.5} color="#ffffff" outlineWidth={0.01} outlineColor={color} material-depthTest={false}>
-          ASANYAR & ÖSD COACH
-        </Text>
-        <Text position={[0, -0.4, 0]} fontSize={0.15} color={color} letterSpacing={0.1} material-depthTest={false}>
-          AI LABS & AUTOMATION
-        </Text>
+        <Text font={fontUrl} position={[0, 0, 0]} fontSize={0.5} color={headingColor} outlineWidth={0} material-depthTest={false}>{textHeading}</Text>
+        <Text font={fontUrl} position={[0, -0.4, 0]} fontSize={0.15} color={subHeadingColor} letterSpacing={0.1} material-depthTest={false}>{textSubHeading}</Text>
       </Billboard>
-
-      <group ref={floatGroupRef}>
-        <mesh ref={innerRef}>
-          <icosahedronGeometry args={[0.8, 0]} />
-          <meshBasicMaterial color={color} wireframe />
-        </mesh>
-
-        <mesh ref={outerRef}>
-          <icosahedronGeometry args={[1.5, 1]} />
-          <MeshTransmissionMaterial
-            backside samples={4} thickness={0.5} color="#050505" clearcoat={1} roughness={0.2}
-          />
-          <Edges linewidth={1} threshold={15} color={color} />
-        </mesh>
-
-        <Billboard position={[2.5, 0, 0]}>
-          <Text fontSize={0.15} color="#ffffff" material-depthTest={false}>
-            LLM Integration (Gemini)
-          </Text>
-        </Billboard>
-
-        <Billboard position={[-2.5, -0.8, 0]}>
-          <Text fontSize={0.15} color="#ffffff" material-depthTest={false}>
-            n8n Automation Workflows
-          </Text>
-        </Billboard>
-      </group>
+      <Billboard position={[-2.2, 1, 0]}>
+        <Text font={fontUrl} fontSize={0.15} color={textColor} material-depthTest={false}>{textFloat1}</Text>
+      </Billboard>
+      <Billboard position={[2.2, -1, 0]}>
+        <Text font={fontUrl} fontSize={0.15} color={textColor} material-depthTest={false}>{textFloat2}</Text>
+      </Billboard>
+      <PresentationControls global={false} cursor={true} snap={true} speed={2} zoom={1} rotation={[0.3, 0.5, 0]} polar={[-Math.PI / 3, Math.PI / 3]} azimuth={[-Math.PI, Math.PI]}>
+        <group>
+          <mesh><dodecahedronGeometry args={[1.5]} /><meshStandardMaterial color={wireframeColor} wireframe={true} /></mesh>
+          <mesh><sphereGeometry args={[0.8, 32, 32]} /><meshStandardMaterial color={coreColor} roughness={0.2} metalness={0.5} /></mesh>
+        </group>
+      </PresentationControls>
     </group>
   );
 }

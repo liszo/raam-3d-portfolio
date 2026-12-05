@@ -1,77 +1,46 @@
 'use client';
 
-import { useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
-import { MeshTransmissionMaterial, Edges, Text, Billboard } from '@react-three/drei';
-import * as THREE from 'three';
+import { Text, Billboard, PresentationControls } from '@react-three/drei';
+import { useTheme } from '@/context/ThemeContext';
 
-interface InfraNodeProps {
-  position?: [number, number, number];
-  color?: string;
-}
+interface NodeProps { position?: [number, number, number]; color?: string; }
 
-export default function InfraNode({ position = [0, 0, 0], color = "#f97316" }: InfraNodeProps) {
-  const coreGroupRef = useRef<THREE.Group>(null);
-  const coreMeshRef = useRef<THREE.Mesh>(null);
-  const ringRef = useRef<THREE.Mesh>(null);
+export default function InfraNode({ position = [0, 0, 0], color = "#f97316" }: NodeProps) {
+  const { isDarkMode, language } = useTheme();
 
-  useFrame((state, delta) => {
-    // 1. فقط مدل هندسی می‌چرخد
-    if (coreMeshRef.current) {
-      coreMeshRef.current.rotation.y -= delta * 0.08;
-    }
-    if (ringRef.current) {
-      ringRef.current.rotation.x += delta * 0.5;
-      ringRef.current.rotation.y += delta * 0.2;
-    }
-    // 2. کل گروه با هم بالا و پایین می‌روند
-    const t = state.clock.elapsedTime;
-    if (coreGroupRef.current) {
-        coreGroupRef.current.position.y = Math.sin(t * 2) * 0.15;
-    }
-  });
+  const headingColor = isDarkMode ? "#ffffff" : "#0f172a";
+  const subHeadingColor = isDarkMode ? color : "#334155";
+  const textColor = isDarkMode ? "#cbd5e1" : "#475569";
+  const wireframeColor = isDarkMode ? color : "#64748b"; 
+  const coreColor = isDarkMode ? "#ffffff" : color;
 
-  const glassMaterial = (
-    <MeshTransmissionMaterial backside samples={4} thickness={0.4} color="#050505" clearcoat={1} roughness={0.15} />
-  );
+  const textHeading = language === 'fa' ? "زیرساخت" : "INFRASTRUCTURE";
+  const textSubHeading = language === 'fa' ? "پرفورمنس و داده" : "PERFORMANCE & DATA";
+  const textFloat1 = language === 'fa' ? "تشخیص نشت" : "Leak Detection";
+  const textFloat2 = language === 'fa' ? "داده‌کاوی" : "Data Mining";
+  
+  const fontUrl = language === 'fa' ? "/Vazirmatn-Bold.ttf" : undefined;
 
   return (
     <group position={position}>
       <Billboard position={[0, 3.2, 0]}>
-        <Text position={[0, 0, 0]} fontSize={0.5} color="#ffffff" outlineWidth={0.01} outlineColor={color} material-depthTest={false}>
-          YEKJAPACK / BODYLAB
-        </Text>
-        <Text position={[0, -0.4, 0]} fontSize={0.15} color={color} letterSpacing={0.1} material-depthTest={false}>
-          PERFORMANCE & DATA INFRA
-        </Text>
+        <Text font={fontUrl} position={[0, 0, 0]} fontSize={0.5} color={headingColor} outlineWidth={0} material-depthTest={false}>{textHeading}</Text>
+        <Text font={fontUrl} position={[0, -0.4, 0]} fontSize={0.15} color={subHeadingColor} letterSpacing={0.1} material-depthTest={false}>{textSubHeading}</Text>
       </Billboard>
-
-      <group ref={coreGroupRef}>
-        {/* شیشه در حال چرخش */}
-        <mesh ref={coreMeshRef}>
-          <cylinderGeometry args={[0.8, 1.8, 2.5, 4]} />
-          {glassMaterial}
-          <Edges linewidth={1} threshold={15} color={color} />
-        </mesh>
-
-        <mesh ref={ringRef}>
-          <torusGeometry args={[2.2, 0.05, 8, 32]} />
-          <meshBasicMaterial color={color} transparent opacity={0.6} />
-        </mesh>
-
-        {/* متن‌ها ثابت و خارج از چرخش */}
-        <Billboard position={[2.5, 0.5, 0]}>
-          <Text fontSize={0.15} color="#ffffff" material-depthTest={false}>
-            €15.8M Leak Detection
-          </Text>
-        </Billboard>
-
-        <Billboard position={[-2.5, -0.5, 0]}>
-          <Text fontSize={0.15} color="#ffffff" material-depthTest={false}>
-            B2B Checkout & Payments
-          </Text>
-        </Billboard>
-      </group>
+      <Billboard position={[-2.2, 1, 0]}>
+        <Text font={fontUrl} fontSize={0.15} color={textColor} material-depthTest={false}>{textFloat1}</Text>
+      </Billboard>
+      <Billboard position={[2.2, -1, 0]}>
+        <Text font={fontUrl} fontSize={0.15} color={textColor} material-depthTest={false}>{textFloat2}</Text>
+      </Billboard>
+      <PresentationControls global={false} cursor={true} snap={true} speed={2} zoom={1} rotation={[0.2, 0.5, 0]} polar={[-Math.PI / 3, Math.PI / 3]} azimuth={[-Math.PI, Math.PI]}>
+        <group>
+          <mesh><cylinderGeometry args={[1.2, 1.2, 2.5, 16]} /><meshStandardMaterial color={wireframeColor} wireframe={true} /></mesh>
+          <mesh position={[0, 0.8, 0]}><cylinderGeometry args={[0.8, 0.8, 0.3, 32]} /><meshStandardMaterial color={coreColor} roughness={0.2} metalness={0.5} /></mesh>
+          <mesh position={[0, 0, 0]}><cylinderGeometry args={[0.8, 0.8, 0.3, 32]} /><meshStandardMaterial color={coreColor} roughness={0.2} metalness={0.5} /></mesh>
+          <mesh position={[0, -0.8, 0]}><cylinderGeometry args={[0.8, 0.8, 0.3, 32]} /><meshStandardMaterial color={coreColor} roughness={0.2} metalness={0.5} /></mesh>
+        </group>
+      </PresentationControls>
     </group>
   );
 }
