@@ -19,7 +19,7 @@ export default function ProductNode({ position = [0, 0, 0], color = "#3b82f6" }:
   const textFloat1 = language === 'fa' ? "دیزاین سیستم" : "Design Systems";
   const textFloat2 = language === 'fa' ? "رابط کاربری تبدیل" : "Conversion UI";
   
-  // لود ایمن و لوکال فونت از پوشه public
+  // لود دقیق فایل ttf از روت
   const fontUrl = language === 'fa' ? "/Vazirmatn-Bold.ttf" : undefined;
 
   return (
