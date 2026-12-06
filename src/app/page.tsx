@@ -276,7 +276,7 @@ export default function Home() {
 
   const contactLinks = [
     { label: "Email", url: "mailto:ahmadiramin0@gmail.com", icon: "✉️", color: isDarkMode ? 'hover:bg-red-500/20 text-red-400' : 'hover:bg-red-100 text-red-600' },
-    { label: "Telegram", url: "https://t.me/RaamAhmadi", icon: "✈️", color: isDarkMode ? 'hover:bg-blue-500/20 text-blue-400' : 'hover:bg-blue-100 text-blue-600' },
+    { label: "Telegram", url: "https://t.me/lisztomaniac", icon: "✈️", color: isDarkMode ? 'hover:bg-blue-500/20 text-blue-400' : 'hover:bg-blue-100 text-blue-600' },
     { label: "WhatsApp", url: "https://wa.me/989363093986", icon: "💬", color: isDarkMode ? 'hover:bg-green-500/20 text-green-400' : 'hover:bg-green-100 text-green-600' },
     { label: "LinkedIn", url: "https://linkedin.com/in/raam-ahmadi", icon: "💼", color: isDarkMode ? 'hover:bg-blue-700/20 text-blue-500' : 'hover:bg-blue-200 text-blue-800' },
     { label: "GitHub", url: "https://github.com/liszo", icon: "🐙", color: isDarkMode ? 'hover:bg-gray-500/20 text-gray-300' : 'hover:bg-gray-200 text-gray-700' }
