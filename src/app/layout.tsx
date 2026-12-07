@@ -1,11 +1,10 @@
 import type { Metadata } from 'next';
-import { Inter, Vazirmatn } from 'next/font/google';
+import { Inter } from 'next/font/google';
 import './globals.css';
 import { ThemeProvider } from '@/context/ThemeContext';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
-// حتماً وزن‌های مختلف وزیرمتن رو ایمپورت کن
-const vazirmatn = Vazirmatn({ subsets: ['arabic'], variable: '--font-vazirmatn', weight: ['300', '400', '500', '700', '900'] });
+// ایمپورت Vazirmatn از گوگل حذف شد تا با globals.css تداخل نکند
 
 export const metadata: Metadata = {
   title: 'Raam Ahmadi | Product Engineer',
@@ -19,8 +18,8 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      {/* تزریق هر دو متغیر فونت به کلاس بادی */}
-      <body className={`${inter.variable} ${vazirmatn.variable} font-sans`}>
+      {/* فقط متغیر inter پاس داده می‌شود؛ وزیرمتن از globals.css اعمال می‌شود */}
+      <body className={`${inter.variable} font-sans`}>
         <ThemeProvider>
           {children}
         </ThemeProvider>

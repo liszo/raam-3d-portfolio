@@ -17,6 +17,7 @@ import ReactNode from '@/components/ReactNode';
 import SeoNode from '@/components/SeoNode';
 import DataParticles from '@/components/DataParticles';
 import Terminal from '@/components/Terminal';
+import Link from 'next/link';
 
 type ThemeColorProps = {
   text: string; bg: string; border: string; grad: string; hover: string; badgeBg: string; badgeBorder: string;
@@ -251,6 +252,7 @@ export default function Home() {
   const [showTLDR, setShowTLDR] = useState(false);
   const [isContactOpen, setIsContactOpen] = useState(false);
   const [isNavOpen, setIsNavOpen] = useState(false); 
+  const [showWizardModal, setShowWizardModal] = useState(false);
   const containerRef = useRef<HTMLElement>(null);
   const contactMenuRef = useRef<HTMLDivElement>(null);
   const navMenuRef = useRef<HTMLDivElement>(null);
@@ -276,7 +278,7 @@ export default function Home() {
 
   const contactLinks = [
     { label: "Email", url: "mailto:ahmadiramin0@gmail.com", icon: "✉️", color: isDarkMode ? 'hover:bg-red-500/20 text-red-400' : 'hover:bg-red-100 text-red-600' },
-    { label: "Telegram", url: "https://t.me/lisztomaniac", icon: "✈️", color: isDarkMode ? 'hover:bg-blue-500/20 text-blue-400' : 'hover:bg-blue-100 text-blue-600' },
+    { label: "Telegram", url: "https://t.me/RaamAhmadi", icon: "✈️", color: isDarkMode ? 'hover:bg-blue-500/20 text-blue-400' : 'hover:bg-blue-100 text-blue-600' },
     { label: "WhatsApp", url: "https://wa.me/989363093986", icon: "💬", color: isDarkMode ? 'hover:bg-green-500/20 text-green-400' : 'hover:bg-green-100 text-green-600' },
     { label: "LinkedIn", url: "https://linkedin.com/in/raam-ahmadi", icon: "💼", color: isDarkMode ? 'hover:bg-blue-700/20 text-blue-500' : 'hover:bg-blue-200 text-blue-800' },
     { label: "GitHub", url: "https://github.com/liszo", icon: "🐙", color: isDarkMode ? 'hover:bg-gray-500/20 text-gray-300' : 'hover:bg-gray-200 text-gray-700' }
@@ -320,7 +322,13 @@ export default function Home() {
             <Vignette eskil={false} offset={0.1} darkness={isDarkMode ? 1.2 : 0.7} />
           </EffectComposer>
           <DataParticles count={1500} />
-          <SceneController scrollContainerRef={containerRef} onPageChange={setActivePage} />
+          <SceneController 
+            scrollContainerRef={containerRef} 
+            onPageChange={(page) => {
+              setActivePage(page);
+              if (page === 3) setShowWizardModal(true);
+            }} 
+          />
         </Canvas>
       </div>
 
@@ -398,19 +406,17 @@ export default function Home() {
 
         {/* Case Studies (Pages 2 to 9) */}
         {caseStudies.map((study, index) => {
-        const isRightSide = index % 2 !== 0; 
-        const theme = themeColors[study.color];
-        
-        // اصلاح چیدمان فلکس‌باکس برای پشتیبانی از RTL و هماهنگی با جایگاه ثابت مدل‌های 3D
-        const flexLayout = language === 'fa' 
-          ? (isRightSide ? 'flex-row' : 'flex-row-reverse') 
-          : (isRightSide ? 'flex-row-reverse' : 'flex-row');
+          const isRightSide = index % 2 !== 0; 
+          const theme = themeColors[study.color];
+          
+          const flexLayout = language === 'fa' 
+            ? (isRightSide ? 'flex-row' : 'flex-row-reverse') 
+            : (isRightSide ? 'flex-row-reverse' : 'flex-row');
 
-        return (
-          <div key={study.id} className="w-full h-screen snap-start flex items-center justify-center pointer-events-none relative z-20 overflow-hidden">
-            <div className={`w-full h-full max-w-[92vw] 2xl:max-w-[100rem] mx-auto flex ${flexLayout} items-center`}>
+          return (
+            <div key={study.id} className="w-full h-screen snap-start flex items-center justify-center pointer-events-none relative z-20 overflow-hidden">
+              <div className={`w-full h-full max-w-[92vw] 2xl:max-w-[100rem] mx-auto flex ${flexLayout} items-center`}>
                 
-                {/* 50% width container for the card, completely blocking the space */}
                 <div className="w-full lg:w-1/2 px-6 lg:px-12 flex items-center pointer-events-auto">
                   <div className={`w-full ${cardBg} p-8 rounded-3xl backdrop-blur-2xl overflow-hidden group ${theme.hover} transition-colors duration-500`}>
                     
@@ -442,7 +448,6 @@ export default function Home() {
                   </div>
                 </div>
                 
-                {/* 50% empty space reserved for the 3D Object */}
                 <div className="hidden lg:block w-1/2 h-full pointer-events-none"></div>
 
               </div>
@@ -478,7 +483,7 @@ export default function Home() {
         </nav>
       </header>
 
-      {/* Dynamic Pop-up Navigation (Fixed Dark Mode bg) */}
+      {/* Dynamic Pop-up Navigation */}
       <div className={`fixed z-50 ${language === 'fa' ? 'right-6 md:right-8' : 'left-6 md:left-8'} bottom-6 md:top-1/2 md:-translate-y-1/2 md:bottom-auto pointer-events-auto`} dir="ltr">
         
         <button 
@@ -502,7 +507,6 @@ export default function Home() {
             ${isNavOpen ? 'scale-100 opacity-100' : 'scale-0 opacity-0 md:scale-100 md:opacity-100'}
           `}
         >
-          {/* Home Node */}
           <button
             onClick={() => jumpToPage(0)}
             className={`group relative flex items-center justify-center w-10 h-10 md:w-12 md:h-12 rounded-full outline-none transition-all duration-300
@@ -536,18 +540,18 @@ export default function Home() {
       </div>
 
       {/* Floating "Get in Touch" Button */}
-<div className={`fixed bottom-6 ${language === 'fa' ? 'left-6 md:left-12' : 'right-6 md:left-12'} z-50 pointer-events-auto`} dir="ltr">
-  <div className="relative" ref={contactMenuRef}>
-    <button 
-      onClick={() => setIsContactOpen(!isContactOpen)}
-      className="w-14 h-14 bg-indigo-600 hover:bg-indigo-500 text-white rounded-full flex items-center justify-center shadow-[0_10px_20px_rgba(79,70,229,0.4)] transition-transform hover:scale-110"
-    >
-       <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
-       </svg>
-    </button>
-    
-    <div className={`absolute bottom-full mb-4 ${language === 'fa' ? 'left-0 origin-bottom-left' : 'right-0 origin-bottom-right md:left-0 md:right-auto md:origin-bottom-left'} w-48 rounded-2xl shadow-2xl transition-all duration-300 ${isDarkMode ? 'bg-[#0a0a0a]/95 border border-gray-800' : 'bg-white border border-gray-200'} ${isContactOpen ? 'scale-100 opacity-100' : 'scale-90 opacity-0 pointer-events-none'}`}>
+      <div className={`fixed bottom-6 ${language === 'fa' ? 'left-6 md:left-12' : 'right-6 md:left-12'} z-50 pointer-events-auto`} dir="ltr">
+        <div className="relative" ref={contactMenuRef}>
+          <button 
+            onClick={() => setIsContactOpen(!isContactOpen)}
+            className="w-14 h-14 bg-indigo-600 hover:bg-indigo-500 text-white rounded-full flex items-center justify-center shadow-[0_10px_20px_rgba(79,70,229,0.4)] transition-transform hover:scale-110"
+          >
+             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+             </svg>
+          </button>
+          
+          <div className={`absolute bottom-full mb-4 ${language === 'fa' ? 'left-0 origin-bottom-left' : 'right-0 origin-bottom-right md:left-0 md:right-auto md:origin-bottom-left'} w-48 rounded-2xl shadow-2xl transition-all duration-300 ${isDarkMode ? 'bg-[#0a0a0a]/95 border border-gray-800' : 'bg-white border border-gray-200'} ${isContactOpen ? 'scale-100 opacity-100' : 'scale-90 opacity-0 pointer-events-none'}`}>
             <div className="p-2 flex flex-col gap-1">
               <div className={`px-3 py-2 text-xs font-bold text-gray-400 uppercase tracking-wider ${language === 'fa' ? 'font-vazirmatn text-right' : 'text-left'}`}>
                 {t.contactWays}
@@ -635,6 +639,60 @@ export default function Home() {
                <button onClick={downloadResume} className="px-5 py-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-sm font-bold transition-all shadow-[0_0_15px_rgba(37,99,235,0.4)]">
                  {t.btnPDF}
                </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Wizard Call-to-Action Modal */}
+      {showWizardModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 pointer-events-auto">
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowWizardModal(false)}></div>
+          
+          <div className={`relative w-full max-w-2xl border rounded-2xl shadow-2xl overflow-hidden flex flex-col ${isDarkMode ? 'bg-[#0a0a0a] border-gray-800' : 'bg-white border-gray-200'}`}>
+            <div className={`flex justify-between items-start p-6 border-b ${isDarkMode ? 'border-gray-800 bg-gray-900/50' : 'border-gray-200 bg-gray-50/80'}`}>
+              <div>
+                 <h3 className={`text-2xl font-bold ${textHeading} tracking-tight`}>
+                   {language === 'fa' ? 'کسب‌وکار شما کجا مشتری و زمان از دست می‌دهد؟' : 'Where is your business losing time and customers?'}
+                 </h3>
+              </div>
+              <button onClick={() => setShowWizardModal(false)} className={`${textMuted} hover:${isDarkMode ? 'text-white' : 'text-gray-900'} p-2 outline-none`}>
+                 <svg width="24" height="24" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+              </button>
+            </div>
+            
+            <div className="p-6 space-y-6">
+              <p className={`text-base leading-8 ${textMuted}`}>
+                {language === 'fa' 
+                  ? 'بیشتر کسب‌وکارها در پیگیری‌ها یا زیرساخت داده خود نشتی دارند. با پاسخ به چند سؤال کوتاه (کمتر از ۴ دقیقه)، مشخص می‌کنیم دقیقاً کجا هزینه اضافه می‌پردازید یا درآمد از دست می‌دهید.' 
+                  : 'Most businesses have revenue leaks in their data infrastructure or follow-up processes. Answer a few short questions (under 4 minutes) to find out exactly where you are losing money.'}
+              </p>
+              
+              <div className={`p-4 rounded-xl border ${isDarkMode ? 'bg-gray-900/50 border-gray-800' : 'bg-blue-50 border-blue-100'} flex items-start gap-4`}>
+                <span className="text-2xl mt-1">🎯</span>
+                <div>
+                  <h4 className={`text-sm font-bold mb-1 ${textHeading}`}>
+                    {language === 'fa' ? 'چه چیزی دریافت می‌کنید؟' : 'What do you get?'}
+                  </h4>
+                  <ul className={`text-sm space-y-2 ${textMuted}`}>
+                    <li className="flex gap-2"><span>•</span> {language === 'fa' ? 'امتیاز سلامت/آمادگی کسب‌وکارتان' : 'Your business health/readiness score'}</li>
+                    <li className="flex gap-2"><span>•</span> {language === 'fa' ? 'شناسایی ضعیف‌ترین بخش که باید اول اصلاح شود' : 'Identification of your weakest pillar'}</li>
+                    <li className="flex gap-2"><span>•</span> {language === 'fa' ? 'یک پلن اختصاصی رایگان بر پایه نیازهای واقعی شما' : 'A free, personalized action plan'}</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+            
+            <div className={`p-5 border-t flex justify-end items-center gap-4 ${isDarkMode ? 'border-gray-800 bg-gray-900/50' : 'border-gray-200 bg-gray-50/80'}`}>
+               <button onClick={() => setShowWizardModal(false)} className={`${textMuted} hover:${isDarkMode ? 'text-white' : 'text-gray-900'} text-sm font-medium transition-colors`}>
+                 {t.modalClose}
+               </button>
+              <Link 
+                href="/tashkhis" 
+                className="px-6 py-3 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-sm font-bold transition-all shadow-[0_0_15px_rgba(37,99,235,0.4)] text-center"
+              >
+                {language === 'fa' ? 'شروع تشخیص رایگان' : 'Start Free Diagnosis'}
+              </Link>
             </div>
           </div>
         </div>

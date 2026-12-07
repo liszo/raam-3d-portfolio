@@ -1,30 +1,25 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import { createClient } from '@supabase/supabase-js';
-
-// مقادیر لوکال یا خالی (باید در .env پروژه‌ات تعریف بشن)
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://placeholder.supabase.co';
-const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'placeholder_key';
-const supabase = createClient(supabaseUrl, supabaseKey);
+import { supabase } from '@/lib/supabase';
 
 interface Log {
   id: number;
   text: string;
-  type: 'user' | 'system' | 'error' | 'success' | 'prompt';
+  type: 'user' | 'system' | 'error' | 'success' | 'prompt' | 'info';
 }
 
 export default function Terminal() {
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState('');
   const [logs, setLogs] = useState<Log[]>([
-    { id: 1, text: 'RaamOS v2.1.0 initialized.', type: 'system' },
-    { id: 2, text: 'Type "help" to see available commands.', type: 'system' }
+    { id: 1, text: 'RaamOS v3.0.0 initialized.', type: 'system' },
+    { id: 2, text: 'Type "help" to see available commands.', type: 'info' }
   ]);
   
-  // سیستم استیت (State Machine) برای دیالوگ‌های مرحله به مرحله
-  const [sessionState, setSessionState] = useState<'idle' | 'awaiting_email' | 'awaiting_message'>('idle');
-  const [contactData, setContactData] = useState({ email: '', message: '' });
+  // State Machine for interactive commands
+  const [sessionState, setSessionState] = useState<'idle' | 'awaiting_email' | 'awaiting_message' | 'awaiting_audit'>('idle');
+  const [contactData, setContactData] = useState({ email: '', command: '' });
   
   const endOfLogsRef = useRef<HTMLDivElement>(null);
 
@@ -34,80 +29,129 @@ export default function Terminal() {
     }
   }, [logs, isOpen]);
 
+  // Helper to add logs with a small delay for realistic terminal feel
+  const pushLog = (text: string, type: Log['type'], delay = 0) => {
+    return new Promise<void>(resolve => {
+      setTimeout(() => {
+        setLogs(prev => [...prev, { id: Date.now() + Math.random(), text, type }]);
+        resolve();
+      }, delay);
+    });
+  };
+
   const handleCommand = async (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter' && input.trim()) {
       const cmd = input.trim();
       setInput('');
       
-      const newLogs = [...logs, { id: Date.now(), text: `> ${cmd}`, type: 'user' as const }];
-      setLogs(newLogs);
+      setLogs(prev => [...prev, { id: Date.now(), text: `> ${cmd}`, type: 'user' }]);
 
-      // هندل کردن استیت‌های وسط دیالوگ
+      // --- Contact Flow ---
       if (sessionState === 'awaiting_email') {
-        if (!cmd.includes('@')) {
-          setLogs([...newLogs, { id: Date.now()+1, text: 'Error: Invalid email format. Try again:', type: 'error' }]);
+        if (!cmd.includes('@') || !cmd.includes('.')) {
+          await pushLog('Error: Invalid email format. Try again:', 'error');
           return;
         }
         setContactData({ ...contactData, email: cmd });
         setSessionState('awaiting_message');
-        setLogs([...newLogs, { id: Date.now()+1, text: 'Email saved. What would you like to discuss? (e.g. Hiring, Collaboration, App Audit)', type: 'prompt' }]);
+        await pushLog('Email verified. Please enter your message or inquiry:', 'prompt');
         return;
       }
 
       if (sessionState === 'awaiting_message') {
-        setContactData({ ...contactData, message: cmd });
         setSessionState('idle');
+        await pushLog('Transmitting secure data to Raam...', 'system');
         
-        setLogs([...newLogs, { id: Date.now()+1, text: 'Transmitting data to Raam secure server...', type: 'system' }]);
-        
-        // شبیه‌سازی ارسال یا ارسال واقعی به دیتابیس
         try {
-          // خط زیر رو از کامنت در بیار تا دیتابیس سوپابیس کار کنه
-          /*
-          await supabase.from('terminal_contacts').insert([
-            { email: contactData.email, message: cmd, timestamp: new Date().toISOString() }
+          const { error } = await supabase.from('terminal_logs').insert([
+            { command: 'contact', sender_info: `Email: ${contactData.email} | Msg: ${cmd}` }
           ]);
-          */
-          
-          setTimeout(() => {
-            setLogs(prev => [...prev, { id: Date.now()+2, text: 'Success! Transmission complete. Raam will reply shortly.', type: 'success' }]);
-          }, 800);
+          if (error) throw error;
+          await pushLog('Success! Transmission complete. Raam will reply shortly.', 'success', 800);
         } catch (error) {
-          setLogs(prev => [...prev, { id: Date.now()+2, text: 'Transmission failed due to network error.', type: 'error' }]);
+          await pushLog('Transmission failed due to network error.', 'error', 800);
         }
         return;
       }
 
-      // هندل کردن دستورات عادی
-      const [action] = cmd.toLowerCase().split(' ');
+      // --- Audit Flow ---
+      if (sessionState === 'awaiting_audit') {
+        setSessionState('idle');
+        const url = cmd.replace(/^https?:\/\//, '');
+        
+        await pushLog(`Initializing audit sequence for [${url}]...`, 'system');
+        await pushLog('Analyzing DOM structure...', 'info', 600);
+        await pushLog('Checking Core Web Vitals...', 'info', 1200);
+        await pushLog('Detecting tracking pixels and Revenue Leaks...', 'info', 1800);
+        
+        try {
+          await supabase.from('terminal_logs').insert([{ command: 'audit', sender_info: url }]);
+          await pushLog('Scan complete! Target saved to DB. Raam will review the architecture.', 'success', 2500);
+        } catch (error) {
+          await pushLog('Database connection error.', 'error', 2500);
+        }
+        return;
+      }
+
+      // --- Main Commands ---
+      const [action, ...args] = cmd.toLowerCase().split(' ');
+      const argument = args.join(' ');
 
       switch (action) {
         case 'help':
-          setLogs([...newLogs, 
-            { id: Date.now()+1, text: 'Available commands:', type: 'system' },
-            { id: Date.now()+2, text: '  contact  - Initiate a secure message sequence', type: 'system' },
-            { id: Date.now()+3, text: '  resume   - Download Raam\'s comprehensive CV', type: 'system' },
-            { id: Date.now()+4, text: '  clear    - Clear terminal window', type: 'system' }
-          ]);
+          await pushLog('Available commands:', 'system');
+          await pushLog('  whoami   - Display Raam\'s current identity & stack', 'info');
+          await pushLog('  audit    - Request a technical audit for a domain', 'info');
+          await pushLog('  contact  - Initiate a secure message sequence', 'info');
+          await pushLog('  resume   - Download comprehensive CV', 'info');
+          await pushLog('  clear    - Clear terminal window', 'info');
           break;
 
         case 'clear':
           setLogs([]);
           break;
 
+        case 'whoami':
+          await pushLog('Querying identity matrix...', 'system');
+          await pushLog('USER: Ramin (Raam) Ahmadi', 'success', 400);
+          await pushLog('ROLES: Frontend Developer | Senior WP Engineer | Product Manager', 'info', 800);
+          await pushLog('CORE STACK: Next.js, React, PHP, WooCommerce, GA4, n8n, LLMs', 'info', 1200);
+          await pushLog('STATUS: Building revenue-driving products. Open to relocation.', 'success', 1600);
+          break;
+
         case 'resume':
-          setLogs([...newLogs, { id: Date.now()+1, text: 'Initiating secure download...', type: 'success' }]);
-          window.open('/resume.pdf', '_blank');
+          await pushLog('Initiating secure download...', 'success');
+          window.open('/resume-en.pdf', '_blank');
           break;
 
         case 'contact':
-        case 'audit':
+          setContactData({ email: '', command: 'contact' });
           setSessionState('awaiting_email');
-          setLogs([...newLogs, { id: Date.now()+1, text: 'Initiating contact protocol. Please enter your email address:', type: 'prompt' }]);
+          await pushLog('Initiating contact protocol. Please enter your email address:', 'prompt');
+          break;
+
+        case 'audit':
+          if (argument) {
+            // User typed 'audit domain.com' directly
+            const url = argument.replace(/^https?:\/\//, '');
+            await pushLog(`Initializing audit sequence for [${url}]...`, 'system');
+            await pushLog('Analyzing DOM structure...', 'info', 600);
+            await pushLog('Detecting Revenue Leaks...', 'info', 1200);
+            try {
+              await supabase.from('terminal_logs').insert([{ command: 'audit', sender_info: url }]);
+              await pushLog('Scan complete! Target saved to DB. Raam will review the architecture.', 'success', 2000);
+            } catch (error) {
+              await pushLog('Database connection error.', 'error', 2000);
+            }
+          } else {
+            // User just typed 'audit'
+            setSessionState('awaiting_audit');
+            await pushLog('Enter the domain/URL you want me to analyze (e.g. example.com):', 'prompt');
+          }
           break;
 
         default:
-          setLogs([...newLogs, { id: Date.now()+1, text: `Command not found: ${action}. Type "help" for options.`, type: 'error' }]);
+          await pushLog(`Command not found: ${action}. Type "help" for options.`, 'error');
       }
     }
   };
@@ -115,23 +159,24 @@ export default function Terminal() {
   return (
     <div className="fixed bottom-6 left-6 md:left-auto md:right-6 z-50 flex flex-col items-end">
       {isOpen && (
-        <div className="w-[calc(100vw-3rem)] md:w-[420px] h-72 bg-[#050505]/95 backdrop-blur-xl border border-gray-800 rounded-xl shadow-[0_10px_40px_rgba(0,0,0,0.8)] flex flex-col mb-4 overflow-hidden font-mono text-xs md:text-sm transition-all">
+        <div className="w-[calc(100vw-3rem)] md:w-[460px] h-80 bg-[#050505]/95 backdrop-blur-2xl border border-gray-800 rounded-xl shadow-[0_10px_50px_rgba(0,0,0,0.9)] flex flex-col mb-4 overflow-hidden font-mono text-xs md:text-sm transition-all duration-300 ease-out">
           
-          <div className="bg-gray-900/50 px-4 py-3 flex justify-between items-center border-b border-gray-800">
+          <div className="bg-gray-900/80 px-4 py-3 flex justify-between items-center border-b border-gray-800">
             <div className="flex gap-2 items-center">
-              <div className="w-3 h-3 rounded-full bg-red-500/80 cursor-pointer" onClick={() => setIsOpen(false)}></div>
+              <div className="w-3 h-3 rounded-full bg-red-500/80 cursor-pointer hover:bg-red-400 transition-colors" onClick={() => setIsOpen(false)}></div>
               <div className="w-3 h-3 rounded-full bg-yellow-500/80"></div>
               <div className="w-3 h-3 rounded-full bg-green-500/80"></div>
-              <span className="ml-3 text-gray-400 text-xs">guest@raam-network: ~</span>
+              <span className="ml-3 text-gray-400 text-xs font-bold tracking-widest uppercase">guest@raam-network: ~</span>
             </div>
-            <button onClick={() => setIsOpen(false)} className="text-gray-500 hover:text-white font-sans text-lg leading-none">&times;</button>
+            <button onClick={() => setIsOpen(false)} className="text-gray-500 hover:text-white font-sans text-lg leading-none transition-colors">&times;</button>
           </div>
           
-          <div className="flex-1 p-4 overflow-y-auto space-y-3 scrollbar-thin scrollbar-thumb-gray-800">
+          <div className="flex-1 p-4 overflow-y-auto space-y-2.5 scrollbar-thin scrollbar-thumb-gray-700 scrollbar-track-transparent">
             {logs.map(log => (
-              <div key={log.id} className={`leading-relaxed
+              <div key={log.id} className={`leading-relaxed break-words
                 ${log.type === 'user' ? 'text-gray-300 font-bold' : ''}
                 ${log.type === 'system' ? 'text-blue-400' : ''}
+                ${log.type === 'info' ? 'text-gray-400' : ''}
                 ${log.type === 'error' ? 'text-red-400' : ''}
                 ${log.type === 'success' ? 'text-emerald-400' : ''}
                 ${log.type === 'prompt' ? 'text-yellow-400' : ''}
@@ -142,8 +187,8 @@ export default function Terminal() {
             <div ref={endOfLogsRef} />
           </div>
 
-          <div className="p-4 border-t border-gray-800 flex items-center bg-black">
-            <span className="text-emerald-500 mr-3 animate-pulse">❯</span>
+          <div className="p-4 border-t border-gray-800 flex items-center bg-black/50">
+            <span className="text-emerald-500 mr-3 animate-pulse font-bold">❯</span>
             <input 
               type="text" 
               value={input}
@@ -152,6 +197,8 @@ export default function Terminal() {
               className="bg-transparent border-none outline-none text-gray-200 w-full font-mono placeholder-gray-700"
               placeholder="Type a command..."
               autoFocus
+              autoComplete="off"
+              spellCheck="false"
             />
           </div>
         </div>
@@ -160,7 +207,7 @@ export default function Terminal() {
       {!isOpen && (
         <button 
           onClick={() => setIsOpen(true)}
-          className="group bg-black/80 backdrop-blur-md border border-gray-800 hover:border-emerald-500/50 hover:bg-emerald-950/30 text-emerald-500 px-5 py-3.5 rounded-xl font-mono text-sm shadow-[0_0_20px_rgba(0,0,0,0.6)] transition-all flex items-center gap-3"
+          className="group bg-black/90 backdrop-blur-md border border-gray-800 hover:border-emerald-500/50 hover:bg-emerald-950/40 text-emerald-500 px-5 py-3.5 rounded-xl font-mono text-sm font-bold shadow-[0_0_30px_rgba(0,0,0,0.7)] transition-all flex items-center gap-3"
         >
           <span className="animate-pulse">❯_</span> 
           <span>Terminal</span>
