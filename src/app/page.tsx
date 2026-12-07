@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useEffect, useCallback } from 'react';
+import { useState, useRef, useEffect, useCallback, Suspense } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { Environment, Float } from '@react-three/drei';
 import { EffectComposer, Bloom, Vignette, Noise } from '@react-three/postprocessing';
@@ -18,6 +18,7 @@ import ReactNode from '@/components/ReactNode';
 import SeoNode from '@/components/SeoNode';
 import DataParticles from '@/components/DataParticles';
 import Terminal from '@/components/Terminal';
+
 
 type ThemeColorProps = {
   text: string; bg: string; border: string; grad: string; hover: string; badgeBg: string; badgeBorder: string;
@@ -248,6 +249,15 @@ export default function Home() {
   const { isDarkMode, setIsDarkMode, language, setLanguage } = useTheme(); 
   const t = translations[language]; 
   
+  // تشخیص موبایل
+  const [isMobile, setIsMobile] = useState(false);
+  useEffect(() => {
+    const checkMobile = () => setIsMobile(window.innerWidth < 1024);
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
+
   const [activePage, setActivePage] = useState(0);
   const [showTLDR, setShowTLDR] = useState(false);
   const [isContactOpen, setIsContactOpen] = useState(false);
@@ -311,24 +321,31 @@ export default function Home() {
     <main dir={dir} className={`w-full h-screen ${bgMain} ${textMain} ${language === 'fa' ? 'font-vazirmatn' : 'font-sans'} relative overflow-hidden selection:bg-blue-500/30 selection:text-blue-600 transition-colors duration-500`}>
       
       <div className="absolute inset-0 z-0 pointer-events-auto">
-        <Canvas camera={{ position: [0, 0, 15], fov: 35 }}>
+        {/* در موبایل فقط ذرات سبک رندر می‌شوند یا کلاً کانوِس حذف می‌شود */}
+        <Canvas camera={{ position: [0, 0, 15], fov: 35 }} dpr={isMobile ? 1 : [1, 2]}>
           <ambientLight intensity={isDarkMode ? 0.1 : 0.8} />
           <directionalLight position={[5, 10, 5]} intensity={isDarkMode ? 1.5 : 2} color="#ffffff" />
-          <spotLight position={[-10, 10, -10]} intensity={isDarkMode ? 1 : 0.2} color="#3b82f6" />
-          <Environment preset={isDarkMode ? "night" : "city"} />
-          <EffectComposer>
-            <Bloom luminanceThreshold={isDarkMode ? 0.1 : 0.7} mipmapBlur intensity={isDarkMode ? 2 : 1} />
-            <Noise opacity={isDarkMode ? 0.04 : 0.02} />
-            <Vignette eskil={false} offset={0.1} darkness={isDarkMode ? 1.2 : 0.7} />
-          </EffectComposer>
-          <DataParticles count={1500} />
-          <SceneController 
-            scrollContainerRef={containerRef} 
-            onPageChange={(page) => {
-              setActivePage(page);
-              if (page === 3) setShowWizardModal(true);
-            }} 
-          />
+          
+          <Suspense fallback={null}>
+            {/* در موبایل افکت‌های سنگین PostProcessing را حذف می‌کنیم */}
+           {!isMobile && (
+              <EffectComposer>
+                <Bloom luminanceThreshold={isDarkMode ? 0.1 : 0.7} mipmapBlur intensity={isDarkMode ? 2 : 1} />
+                <Noise opacity={isDarkMode ? 0.04 : 0.02} />
+                <Vignette eskil={false} offset={0.1} darkness={isDarkMode ? 1.2 : 0.7} />
+              </EffectComposer>
+            )}
+            
+            <DataParticles count={isMobile ? 300 : 1500} />
+            
+            <SceneController 
+              scrollContainerRef={containerRef} 
+              onPageChange={(page) => {
+                setActivePage(page);
+                if (page === 3) setShowWizardModal(true);
+              }} 
+            />
+          </Suspense>
         </Canvas>
       </div>
 
@@ -409,35 +426,39 @@ export default function Home() {
           const isRightSide = index % 2 !== 0; 
           const theme = themeColors[study.color];
           
-          const flexLayout = language === 'fa' 
+          // در موبایل همیشه flex-col، در دسکتاپ راست و چپ
+          const flexLayout = `flex-col lg:${language === 'fa' 
             ? (isRightSide ? 'flex-row' : 'flex-row-reverse') 
-            : (isRightSide ? 'flex-row-reverse' : 'flex-row');
+            : (isRightSide ? 'flex-row-reverse' : 'flex-row')}`;
 
           return (
-            <div key={study.id} className="w-full h-screen snap-start flex items-center justify-center pointer-events-none relative z-20 overflow-hidden">
-              <div className={`w-full h-full max-w-[92vw] 2xl:max-w-[100rem] mx-auto flex ${flexLayout} items-center`}>
+            <div key={study.id} className="w-full h-screen snap-start flex items-center justify-center pointer-events-none relative z-20 overflow-hidden pt-20 pb-24 lg:pt-0 lg:pb-0">
+              {/* اضافه کردن Padding بالا و پایین برای موبایل تا زیر هدر و روی دکمه‌های نویگیشن نرود */}
+              <div className={`w-full h-full max-w-[95vw] lg:max-w-[92vw] 2xl:max-w-[100rem] mx-auto flex ${flexLayout} items-center`}>
                 
-                <div className="w-full lg:w-1/2 px-6 lg:px-12 flex items-center pointer-events-auto">
-                  <div className={`w-full ${cardBg} p-8 rounded-3xl backdrop-blur-2xl overflow-hidden group ${theme.hover} transition-colors duration-500`}>
+                {/* عرض کامل در موبایل، نیمی از عرض در دسکتاپ */}
+                <div className="w-full lg:w-1/2 px-2 lg:px-12 flex items-center pointer-events-auto h-full lg:h-auto">
+                  <div className={`w-full max-h-full flex flex-col ${cardBg} p-5 lg:p-8 rounded-2xl lg:rounded-3xl backdrop-blur-2xl overflow-hidden group ${theme.hover} transition-colors duration-500`}>
                     
                     <div className={`absolute top-0 w-full h-1 ${language === 'fa' ? 'right-0 bg-gradient-to-l' : 'left-0 bg-gradient-to-r'} ${theme.grad} opacity-50`}></div>
                     
-                    <div className={`flex items-center gap-3 mb-6`}>
-                        <span className={`${language==='en'?'font-mono':''} text-sm ${theme.text}`}>0{study.id}.</span>
-                        <h2 className={`text-3xl font-bold ${textHeading} tracking-tight`}>{study.title[language as 'en' | 'fa']}</h2>
+                    <div className={`flex items-center gap-2 lg:gap-3 mb-4 lg:mb-6 shrink-0`}>
+                        <span className={`${language==='en'?'font-mono':''} text-xs lg:text-sm ${theme.text}`}>0{study.id}.</span>
+                        <h2 className={`text-xl lg:text-3xl font-bold ${textHeading} tracking-tight`}>{study.title[language as 'en' | 'fa']}</h2>
                     </div>
                     
-                    <div className={`space-y-8 max-h-[50vh] overflow-y-auto pr-4 pl-4 scrollbar-thin ${isDarkMode ? 'scrollbar-thumb-gray-700' : 'scrollbar-thumb-gray-300'} scrollbar-track-transparent cursor-ns-resize`}>
+                    {/* تنظیم ارتفاع داخلی کارت در موبایل برای اسکرول راحت‌تر */}
+                    <div className={`space-y-6 lg:space-y-8 flex-1 overflow-y-auto pr-3 pl-3 scrollbar-thin ${isDarkMode ? 'scrollbar-thumb-gray-700' : 'scrollbar-thumb-gray-300'} scrollbar-track-transparent pb-4`}>
                       {study.stories.map((story, sIndex) => (
-                        <div key={sIndex} className={`relative ${language==='fa' ? 'border-r pr-6 pl-0' : 'border-l pl-6 pr-0'} ${isDarkMode ? 'border-gray-700' : 'border-gray-300'} ${theme.hover} transition-colors duration-500`}>
+                        <div key={sIndex} className={`relative ${language==='fa' ? 'border-r pr-4 lg:pr-6 pl-0' : 'border-l pl-4 lg:pl-6 pr-0'} ${isDarkMode ? 'border-gray-700' : 'border-gray-300'} ${theme.hover} transition-colors duration-500`}>
                           <div className={`absolute ${language==='fa' ? '-right-[5px]' : '-left-[5px]'} top-1.5 w-2 h-2 rounded-full ${sIndex === 0 ? theme.bg : (isDarkMode ? 'bg-gray-600' : 'bg-gray-300')} shadow-[0_0_10px_rgba(0,0,0,0.2)]`}></div>
-                          <h3 className={`${textHeading} font-medium mb-2 text-lg`}>{story.title[language as 'en' | 'fa']}</h3>
-                          <p className={`${textMuted} text-sm leading-relaxed font-light mb-4`}>
+                          <h3 className={`${textHeading} font-medium mb-1.5 lg:mb-2 text-base lg:text-lg`}>{story.title[language as 'en' | 'fa']}</h3>
+                          <p className={`${textMuted} text-xs lg:text-sm leading-relaxed font-light mb-3 lg:mb-4`}>
                             {story.text[language as 'en' | 'fa']}
                           </p>
-                          <div className="flex flex-wrap gap-2">
+                          <div className="flex flex-wrap gap-1.5 lg:gap-2">
                             {story.tags[language as 'en' | 'fa'].map((tag: string, tIndex: number) => (
-                              <span key={tIndex} className={`px-2 py-1 text-[10px] ${language==='en'?'font-mono':''} rounded ${tIndex === 0 ? `${theme.badgeBg} ${theme.text} border ${theme.badgeBorder}` : tagBg}`}>
+                              <span key={tIndex} className={`px-2 py-1 text-[9px] lg:text-[10px] ${language==='en'?'font-mono':''} rounded ${tIndex === 0 ? `${theme.badgeBg} ${theme.text} border ${theme.badgeBorder}` : tagBg}`}>
                                 {tag}
                               </span>
                             ))}
@@ -457,7 +478,7 @@ export default function Home() {
       </section>
 
       {/* Header */}
-      <header className="fixed top-0 left-0 w-full p-6 lg:px-12 z-50 flex justify-between items-start pointer-events-none" dir="ltr">
+      <header className="fixed top-0 left-0 w-full p-4 lg:p-6 lg:px-12 z-50 flex justify-between items-center pointer-events-none bg-gradient-to-b from-[#f4f4f5] dark:from-[#050505] to-transparent" dir="ltr">
         <div className="flex flex-col gap-1">
           <div className="flex items-center gap-3">
              <div className={`w-8 h-8 rounded relative flex items-center justify-center pointer-events-auto bg-transparent`}>
@@ -585,11 +606,15 @@ export default function Home() {
 
       {/* Modal TL;DR */}
       {showTLDR && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 pointer-events-auto">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 pointer-events-auto">
+          {/* پس‌زمینه که با کلیک بسته می‌شود */}
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowTLDR(false)}></div>
           
-          <div className={`relative w-full max-w-3xl border rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] ${isDarkMode ? 'bg-[#0a0a0a] border-gray-800' : 'bg-white border-gray-200'}`}>
-            <div className={`flex justify-between items-start p-6 border-b ${isDarkMode ? 'border-gray-800 bg-gray-900/50' : 'border-gray-200 bg-gray-50/80'}`}>
+          {/* اضافه کردن onClick={(e) => e.stopPropagation()} به کانتینر اصلی مودال */}
+          <div 
+            onClick={(e) => e.stopPropagation()}
+            className={`relative w-full max-w-3xl border rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] ${isDarkMode ? 'bg-[#0a0a0a] border-gray-800' : 'bg-white border-gray-200'}`}>
+                        <div className={`flex justify-between items-start p-6 border-b ${isDarkMode ? 'border-gray-800 bg-gray-900/50' : 'border-gray-200 bg-gray-50/80'}`}>
               <div>
                  <h3 className={`text-2xl font-bold ${textHeading} tracking-tight`}>{t.heroTag}</h3>
                  <p className={`text-sm ${textMuted} ${language==='en'?'font-mono':''} mt-1`}>{t.modalSubtitle}</p>
@@ -657,21 +682,13 @@ export default function Home() {
 
       {/* Wizard Call-to-Action Modal */}
       {showWizardModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 pointer-events-auto">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 pointer-events-auto">
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowWizardModal(false)}></div>
           
-          <div className={`relative w-full max-w-2xl border rounded-2xl shadow-2xl overflow-hidden flex flex-col ${isDarkMode ? 'bg-[#0a0a0a] border-gray-800' : 'bg-white border-gray-200'}`}>
-            <div className={`flex justify-between items-start p-6 border-b ${isDarkMode ? 'border-gray-800 bg-gray-900/50' : 'border-gray-200 bg-gray-50/80'}`}>
-              <div>
-                 <h3 className={`text-2xl font-bold ${textHeading} tracking-tight`}>
-                   {language === 'fa' ? 'کسب‌وکار شما کجا مشتری و زمان از دست می‌دهد؟' : 'Where is your business losing time and customers?'}
-                 </h3>
-              </div>
-              <button onClick={() => setShowWizardModal(false)} className={`${textMuted} hover:${isDarkMode ? 'text-white' : 'text-gray-900'} p-2 outline-none`}>
-                 <svg width="24" height="24" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
-              </button>
-            </div>
-            
+          <div 
+            onClick={(e) => e.stopPropagation()}
+            className={`relative w-full max-w-2xl border rounded-2xl shadow-2xl overflow-hidden flex flex-col ${isDarkMode ? 'bg-[#0a0a0a] border-gray-800' : 'bg-white border-gray-200'}`}> 
+
             <div className="p-6 space-y-6">
               <p className={`text-base leading-8 ${textMuted}`}>
                 {language === 'fa' 
