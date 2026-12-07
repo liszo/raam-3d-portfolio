@@ -6,6 +6,7 @@ import { Environment, Float } from '@react-three/drei';
 import { EffectComposer, Bloom, Vignette, Noise } from '@react-three/postprocessing';
 import * as THREE from 'three';
 import Image from 'next/image';
+import Link from 'next/link'; // <--- اضافه‌شده برای دکمه هدر
 import { useTheme } from '@/context/ThemeContext';
 import ProductNode from '@/components/ProductNode';
 import InfraNode from '@/components/InfraNode';
@@ -17,7 +18,6 @@ import ReactNode from '@/components/ReactNode';
 import SeoNode from '@/components/SeoNode';
 import DataParticles from '@/components/DataParticles';
 import Terminal from '@/components/Terminal';
-import Link from 'next/link';
 
 type ThemeColorProps = {
   text: string; bg: string; border: string; grad: string; hover: string; badgeBg: string; badgeBorder: string;
@@ -278,7 +278,7 @@ export default function Home() {
 
   const contactLinks = [
     { label: "Email", url: "mailto:ahmadiramin0@gmail.com", icon: "✉️", color: isDarkMode ? 'hover:bg-red-500/20 text-red-400' : 'hover:bg-red-100 text-red-600' },
-    { label: "Telegram", url: "https://t.me/RaamAhmadi", icon: "✈️", color: isDarkMode ? 'hover:bg-blue-500/20 text-blue-400' : 'hover:bg-blue-100 text-blue-600' },
+    { label: "Telegram", url: "https://t.me/lisztomaniac", icon: "✈️", color: isDarkMode ? 'hover:bg-blue-500/20 text-blue-400' : 'hover:bg-blue-100 text-blue-600' },
     { label: "WhatsApp", url: "https://wa.me/989363093986", icon: "💬", color: isDarkMode ? 'hover:bg-green-500/20 text-green-400' : 'hover:bg-green-100 text-green-600' },
     { label: "LinkedIn", url: "https://linkedin.com/in/raam-ahmadi", icon: "💼", color: isDarkMode ? 'hover:bg-blue-700/20 text-blue-500' : 'hover:bg-blue-200 text-blue-800' },
     { label: "GitHub", url: "https://github.com/liszo", icon: "🐙", color: isDarkMode ? 'hover:bg-gray-500/20 text-gray-300' : 'hover:bg-gray-200 text-gray-700' }
@@ -395,7 +395,7 @@ export default function Home() {
             
             <div className="flex flex-col items-center gap-4">
               <span className={`text-xs font-mono uppercase tracking-[0.2em] ${textMuted}`}>{t.introCTA}</span>
-              <button onClick={() => jumpToPage(2)} className="w-14 h-14 rounded-full bg-blue-600 text-white flex items-center justify-center shadow-[0_0_20px_rgba(37,99,235,0.6)] hover:bg-blue-500 hover:scale-110 transition-all cursor-pointer">
+              <button onClick={() => jumpToPage(2)} className="w-14 h-14 rounded-full bg-blue-600 text-white flex items-center justify-center shadow-[0_0_20px_rgba(37,99,235,0.6)] hover:bg-blue-50 hover:scale-110 transition-all cursor-pointer">
                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 14l-7 7m0 0l-7-7m7 7V3" />
                 </svg>
@@ -467,20 +467,31 @@ export default function Home() {
           </div>
         </div>
         
-        <nav className="pointer-events-auto flex items-center gap-4 md:gap-8 text-xs font-mono tracking-widest uppercase">
-          <button 
-            onClick={() => setLanguage(language === 'en' ? 'fa' : 'en')} 
-            className={`font-bold transition-colors ${textMuted} hover:${textHeading}`}
-          >
-            {language === 'en' ? 'FA' : 'EN'}
-          </button>
-          <button 
-            onClick={() => setIsDarkMode(!isDarkMode)} 
-            className={`flex items-center justify-center w-9 h-9 rounded-full border transition-all duration-300 shadow-md hover:scale-105 ${isDarkMode ? 'bg-gray-800 border-gray-700 text-yellow-400 hover:bg-gray-700' : 'bg-white border-gray-300 text-indigo-500 hover:bg-gray-50'}`}
-          >
-            {isDarkMode ? '🌙' : '☀️'}
-          </button>
-        </nav>
+        <div className="pointer-events-auto flex items-center gap-3 md:gap-6">
+          {/* New Wizard Button */}
+          <Link href="/tashkhis" className={`flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold border backdrop-blur-md transition-all ${isDarkMode ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20 shadow-[0_0_15px_rgba(16,185,129,0.15)]' : 'bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100 shadow-[0_4px_10px_rgba(16,185,129,0.1)]'}`}>
+             <span className="relative flex h-2 w-2">
+               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+               <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+             </span>
+             {language === 'fa' ? 'تشخیص رایگان' : 'Free Diagnosis'}
+          </Link>
+
+          <nav className="flex items-center gap-2 md:gap-4 text-xs font-mono tracking-widest uppercase">
+            <button 
+              onClick={() => setLanguage(language === 'en' ? 'fa' : 'en')} 
+              className={`font-bold transition-colors px-2 ${textMuted} hover:${textHeading}`}
+            >
+              {language === 'en' ? 'FA' : 'EN'}
+            </button>
+            <button 
+              onClick={() => setIsDarkMode(!isDarkMode)} 
+              className={`flex items-center justify-center w-9 h-9 rounded-full border transition-all duration-300 shadow-md hover:scale-105 ${isDarkMode ? 'bg-gray-800 border-gray-700 text-yellow-400 hover:bg-gray-700' : 'bg-white border-gray-300 text-indigo-500 hover:bg-gray-50'}`}
+            >
+              {isDarkMode ? '🌙' : '☀️'}
+            </button>
+          </nav>
+        </div>
       </header>
 
       {/* Dynamic Pop-up Navigation */}
@@ -687,12 +698,9 @@ export default function Home() {
                <button onClick={() => setShowWizardModal(false)} className={`${textMuted} hover:${isDarkMode ? 'text-white' : 'text-gray-900'} text-sm font-medium transition-colors`}>
                  {t.modalClose}
                </button>
-              <Link 
-                href="/tashkhis" 
-                className="px-6 py-3 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-sm font-bold transition-all shadow-[0_0_15px_rgba(37,99,235,0.4)] text-center"
-              >
-                {language === 'fa' ? 'شروع تشخیص رایگان' : 'Start Free Diagnosis'}
-              </Link>
+               <Link href="/tashkhis" className="px-6 py-3 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-sm font-bold transition-all shadow-[0_0_15px_rgba(37,99,235,0.4)] text-center">
+                 {language === 'fa' ? 'شروع تشخیص رایگان' : 'Start Free Diagnosis'}
+               </Link>
             </div>
           </div>
         </div>

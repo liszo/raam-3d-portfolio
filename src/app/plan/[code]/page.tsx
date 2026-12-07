@@ -1,11 +1,10 @@
 'use client';
 
-import { useState, useMemo, useEffect, use } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState, useMemo, useEffect } from 'react';
+import { useRouter, useParams } from 'next/navigation';
 import { useTheme } from '@/context/ThemeContext';
 import { supabase } from '@/lib/supabase';
 
-// --- Types ---
 type LeadData = {
   id: string;
   code: string;
@@ -14,12 +13,19 @@ type LeadData = {
   org_name: string | null;
   answers: {
     problems?: string[];
+    admin_overrides?: {
+      offCodes: string[];
+      basePrice: number;
+      fee: number;
+      edited_at: string;
+    };
     [key: string]: unknown;
   };
   created_at: string;
 };
 
-// --- Helper Functions ---
+const SAMPLE_CREATED = "2026-10-19T09:00:00+03:30";
+
 const toFarsiDigits = (num: number | string) => {
   const farsiDigits = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
   return num.toString().replace(/\d/g, (x) => farsiDigits[parseInt(x)]);
@@ -146,10 +152,10 @@ const copy = {
   }
 };
 
-export default function PlanPage({ params }: { params: Promise<{ code: string }> }) {
+export default function PlanPage() {
   const router = useRouter();
-  const resolvedParams = use(params);
-  const { code } = resolvedParams;
+  const params = useParams();
+  const code = params?.code as string;
   const { isDarkMode, setIsDarkMode, language, setLanguage } = useTheme();
   
   const langKey = language === 'fa' ? 'fa' : 'en';
@@ -157,13 +163,11 @@ export default function PlanPage({ params }: { params: Promise<{ code: string }>
   const t = copy[langKey];
   const currentMonth = langKey === 'fa' ? 'آبان' : 'November';
 
-  // --- States ---
   const [offCodes, setOffCodes] = useState<string[]>([]);
   const [openLocks, setOpenLocks] = useState<string[]>([]);
   const [leadData, setLeadData] = useState<LeadData | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // --- Fetch Data from Supabase ---
   useEffect(() => {
     async function fetchPlan() {
       if (!code) return;
@@ -178,6 +182,9 @@ export default function PlanPage({ params }: { params: Promise<{ code: string }>
           console.error("Error fetching plan:", error);
         } else {
           setLeadData(data);
+          if (data.answers?.admin_overrides?.offCodes) {
+            setOffCodes(data.answers.admin_overrides.offCodes);
+          }
         }
       } catch (err) {
         console.error("Unexpected error:", err);
@@ -188,7 +195,14 @@ export default function PlanPage({ params }: { params: Promise<{ code: string }>
     fetchPlan();
   }, [code]);
 
-  // --- Dynamic Scoring based on Lead Data ---
+  const adminOverrides = leadData?.answers?.admin_overrides;
+  const isV2 = !!adminOverrides;
+  const planVersion = isV2 ? '۲' : '۱';
+  const planDate = isV2 ? adminOverrides?.edited_at : leadData?.created_at;
+
+  const outcomeBase = adminOverrides?.basePrice ?? planData.outcome.base;
+  const outcomeFee = adminOverrides?.fee ?? planData.outcome.fee;
+
   const scoreData = useMemo(() => {
     let score = 85;
     let weakest = 5;
@@ -218,7 +232,6 @@ export default function PlanPage({ params }: { params: Promise<{ code: string }>
     };
   }, [leadData]);
 
-  // --- Derived Values & Totals ---
   const totals = useMemo(() => {
     const oneTimeSum = planData.oneTime.reduce((sum, item) => {
       let isOff = offCodes.includes(item.code);
@@ -235,14 +248,14 @@ export default function PlanPage({ params }: { params: Promise<{ code: string }>
     }, 0);
 
     const outcomeOn = !offCodes.includes(planData.outcome.code);
-    const outcomeBase = outcomeOn ? planData.outcome.base : 0;
-    const exampleResults = outcomeOn ? planData.outcome.fee * planData.outcome.exampleCount : 0;
+    const exampleResults = outcomeOn ? outcomeFee * planData.outcome.exampleCount : 0;
+    const finalOutcomeBase = outcomeOn ? outcomeBase : 0;
 
     return {
-      toStart: (oneTimeSum * DEPOSIT_SHARE) + monthlySum + outcomeBase,
-      typicalMonth: monthlySum + outcomeBase + exampleResults,
+      toStart: (oneTimeSum * DEPOSIT_SHARE) + monthlySum + finalOutcomeBase,
+      typicalMonth: monthlySum + finalOutcomeBase + exampleResults,
     };
-  }, [offCodes]);
+  }, [offCodes, outcomeBase, outcomeFee]);
 
   const toggleService = (serviceCode: string, isLockedByParent: boolean) => {
     if (isLockedByParent) return;
@@ -294,7 +307,13 @@ export default function PlanPage({ params }: { params: Promise<{ code: string }>
 
   return (
     <main dir={dir} className={`min-h-screen bg-gray-100 dark:bg-[#050505] pb-32 ${langKey === 'fa' ? 'font-vazirmatn' : 'font-sans'}`}>
-      <div className="fixed top-0 inset-x-0 z-50 flex items-center justify-between p-4 backdrop-blur-xl border-b border-gray-200 dark:border-gray-800 bg-white/70 dark:bg-[#0a0a0a]/70">
+      {isV2 && (
+        <div className="fixed top-0 inset-x-0 z-[60] bg-emerald-500 text-white text-center py-2 text-xs font-bold font-mono tracking-widest shadow-md">
+          {langKey === 'fa' ? 'نسخه ۲ — به‌روزشده توسط ادمین' : 'VERSION 2 — UPDATED BY ADMIN'}
+        </div>
+      )}
+      
+      <div className={`fixed inset-x-0 z-50 flex items-center justify-between p-4 backdrop-blur-xl border-b border-gray-200 dark:border-gray-800 bg-white/70 dark:bg-[#0a0a0a]/70 ${isV2 ? 'top-8' : 'top-0'}`}>
          <button onClick={() => router.push('/')} className={`p-2 rounded-full border ${isDarkMode ? 'border-gray-800 bg-gray-900 text-white hover:bg-gray-800' : 'border-gray-200 bg-white text-gray-900 hover:bg-gray-50'} transition-colors`}>
            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={langKey === 'fa' ? '' : 'rotate-180'}><path d="m15 18-6-6 6-6"/></svg>
          </button>
@@ -308,7 +327,7 @@ export default function PlanPage({ params }: { params: Promise<{ code: string }>
         </div>
       </div>
 
-      <div className="max-w-2xl mx-auto pt-20 px-4 flex flex-col gap-6">
+      <div className={`max-w-2xl mx-auto px-4 flex flex-col gap-6 ${isV2 ? 'pt-28' : 'pt-20'}`}>
         
         {/* Header */}
         <header className={`flex flex-col gap-2 p-6 rounded-[2rem] border shadow-sm ${cardBg} ${borderCol}`}>
@@ -321,8 +340,8 @@ export default function PlanPage({ params }: { params: Promise<{ code: string }>
           <p dir="ltr" className={`text-end font-mono text-xs mt-2 ${textMuted}`}>
             roiyan.com/plan/{code?.toUpperCase()}
           </p>
-          <div className={`text-sm font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>
-            نسخه {langKey === 'fa' ? '۱' : '1'} — {formatJalaliLong(leadData.created_at, langKey)}
+          <div className={`text-sm font-medium flex items-center justify-between ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>
+            <span>نسخه {langKey === 'fa' ? toFarsiDigits(planVersion) : planVersion} — {formatJalaliLong(planDate || SAMPLE_CREATED, langKey)}</span>
           </div>
           <p className={`text-sm font-bold text-emerald-600 dark:text-emerald-400 mt-1`}>
             {t.validity(currentMonth)}
@@ -474,8 +493,8 @@ export default function PlanPage({ params }: { params: Promise<{ code: string }>
             {renderItemRow({
               codeItem: planData.outcome.code,
               name: langKey === 'fa' ? planData.outcome.nameFa : planData.outcome.nameEn,
-              price: `${langKey === 'fa' ? 'پایهٔ ماهانه:' : 'Base:'} ${formatToman(planData.outcome.base, langKey)}`,
-              sub: `${langKey === 'fa' ? 'هر' : 'Per'} ${langKey === 'fa' ? planData.outcome.unitFa : planData.outcome.unitEn}: ${formatToman(planData.outcome.fee, langKey)}`,
+              price: `${langKey === 'fa' ? 'پایهٔ ماهانه:' : 'Base:'} ${formatToman(outcomeBase, langKey)}`,
+              sub: `${langKey === 'fa' ? 'هر' : 'Per'} ${langKey === 'fa' ? planData.outcome.unitFa : planData.outcome.unitEn}: ${formatToman(outcomeFee, langKey)}`,
               on: !offCodes.includes(planData.outcome.code)
             })}
 
@@ -487,9 +506,9 @@ export default function PlanPage({ params }: { params: Promise<{ code: string }>
                 {t.exampleCalc(
                   langKey === 'fa' ? toFarsiDigits(planData.outcome.exampleCount) : String(planData.outcome.exampleCount),
                   langKey === 'fa' ? planData.outcome.unitFa : planData.outcome.unitEn,
-                  formatMoney(planData.outcome.base, langKey),
-                  formatMoney(planData.outcome.fee * planData.outcome.exampleCount, langKey),
-                  formatToman(planData.outcome.base + (planData.outcome.fee * planData.outcome.exampleCount), langKey)
+                  formatMoney(outcomeBase, langKey),
+                  formatMoney(outcomeFee * planData.outcome.exampleCount, langKey),
+                  formatToman(outcomeBase + (outcomeFee * planData.outcome.exampleCount), langKey)
                 )}
               </p>
               <p className={`text-xs leading-6 ${textMuted}`}>{t.exampleNote}</p>
