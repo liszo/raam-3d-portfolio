@@ -1,11 +1,9 @@
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, Suspense } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { useTheme } from '@/context/ThemeContext';
 import { supabase } from '@/lib/supabase';
-
-export const dynamic = 'force-dynamic';
 
 type LeadData = {
   id: string;
@@ -154,7 +152,7 @@ const copy = {
   }
 };
 
-export default function PlanPage() {
+function PlanPageContent() {
   const router = useRouter();
   const params = useParams();
   const code = params?.code as string;
@@ -577,5 +575,13 @@ export default function PlanPage() {
         </div>
       </div>
     </main>
+  );
+}
+
+export default function PlanPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-gray-100 dark:bg-[#050505] text-gray-900 dark:text-gray-100 font-bold font-vazirmatn text-sm">در حال بارگذاری پلن...</div>}>
+      <PlanPageContent />
+    </Suspense>
   );
 }
