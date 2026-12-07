@@ -212,32 +212,29 @@ const caseStudies = [
   }
 ];
 
-function SceneController({ scrollContainerRef, onPageChange }: { scrollContainerRef: React.RefObject<HTMLElement | null>, onPageChange: (page: number) => void }) {
+// 3D Scene Controller - Dedicated only to 3D smooth scrolling animation.
+function SceneController({ isMobile, scrollContainerRef }: { isMobile: boolean, scrollContainerRef: React.RefObject<HTMLElement | null> }) {
   const scrollRef = useRef<THREE.Group>(null);
-  const targetY = useRef(0);
-
+  
   useFrame((state, delta) => {
     if (scrollContainerRef.current && scrollRef.current) {
       const { scrollTop, clientHeight } = scrollContainerRef.current;
       const pageIndex = scrollTop / clientHeight;
-      targetY.current = pageIndex * 10;
-      
-      scrollRef.current.position.y = THREE.MathUtils.damp(scrollRef.current.position.y, targetY.current, 4, delta);
-      const currentPage = Math.round(pageIndex);
-      onPageChange(currentPage);
+      // Smoothly animate the group based on scroll position
+      scrollRef.current.position.y = THREE.MathUtils.damp(scrollRef.current.position.y, pageIndex * 10, 4, delta);
     }
   });
 
   return (
     <group ref={scrollRef}>
-      <Float speed={1.5} rotationIntensity={0.2} floatIntensity={0.5}><ProductNode position={[4, -20, -2]} color="#3b82f6" /></Float>
-      <Float speed={2} rotationIntensity={0.2} floatIntensity={0.5}><MarketplaceNode position={[-4, -30, 1]} color="#8b5cf6" /></Float>
-      <Float speed={1.2} rotationIntensity={0.2} floatIntensity={0.5}><InfraNode position={[4, -40, -1]} color="#f97316" /></Float>
-      <Float speed={1.8} rotationIntensity={0.1} floatIntensity={0.4}><AINode position={[-4, -50, 0]} color="#10b981" /></Float>
-      <Float speed={1.5} rotationIntensity={0.2} floatIntensity={0.5}><ReactNode position={[4, -60, -2]} color="#14b8a6" /></Float>
-      <Float speed={1.4} rotationIntensity={0.3} floatIntensity={0.6}><DebugNode position={[-4, -70, -2]} color="#eab308" /></Float>
-      <Float speed={1.2} rotationIntensity={0.2} floatIntensity={0.5}><SeoNode position={[4, -80, -1]} color="#ec4899" /></Float>
-      <Float speed={1.1} rotationIntensity={0.2} floatIntensity={0.5}><ScaleNode position={[-4, -90, 1]} color="#ef4444" /></Float>
+      <Float speed={1.5} rotationIntensity={0.2} floatIntensity={0.5}><ProductNode position={[isMobile ? 0 : 4, -20, -2]} color="#3b82f6" /></Float>
+      <Float speed={2} rotationIntensity={0.2} floatIntensity={0.5}><MarketplaceNode position={[isMobile ? 0 : -4, -30, 1]} color="#8b5cf6" /></Float>
+      <Float speed={1.2} rotationIntensity={0.2} floatIntensity={0.5}><InfraNode position={[isMobile ? 0 : 4, -40, -1]} color="#f97316" /></Float>
+      <Float speed={1.8} rotationIntensity={0.1} floatIntensity={0.4}><AINode position={[isMobile ? 0 : -4, -50, 0]} color="#10b981" /></Float>
+      <Float speed={1.5} rotationIntensity={0.2} floatIntensity={0.5}><ReactNode position={[isMobile ? 0 : 4, -60, -2]} color="#14b8a6" /></Float>
+      <Float speed={1.4} rotationIntensity={0.3} floatIntensity={0.6}><DebugNode position={[isMobile ? 0 : -4, -70, -2]} color="#eab308" /></Float>
+      <Float speed={1.2} rotationIntensity={0.2} floatIntensity={0.5}><SeoNode position={[isMobile ? 0 : 4, -80, -1]} color="#ec4899" /></Float>
+      <Float speed={1.1} rotationIntensity={0.2} floatIntensity={0.5}><ScaleNode position={[isMobile ? 0 : -4, -90, 1]} color="#ef4444" /></Float>
     </group>
   );
 }
@@ -264,6 +261,7 @@ export default function Home() {
   const containerRef = useRef<HTMLElement>(null);
   const contactMenuRef = useRef<HTMLDivElement>(null);
   const navMenuRef = useRef<HTMLDivElement>(null);
+  const hasShownWizardRef = useRef(false); // Track if wizard was shown to prevent re-opening
 
   const bgMain = isDarkMode ? 'bg-[#050505]' : 'bg-[#f4f4f5]';
   const textMain = isDarkMode ? 'text-gray-200' : 'text-gray-800';
@@ -271,7 +269,11 @@ export default function Home() {
   const textMuted = isDarkMode ? 'text-gray-400' : 'text-gray-500';
   const heroGradient = isDarkMode ? 'from-white via-gray-200 to-gray-800' : 'from-gray-900 via-gray-700 to-gray-400';
   const tagBg = isDarkMode ? 'bg-gray-800 text-gray-300' : 'bg-gray-200 text-gray-700';
-  const cardBg = isDarkMode ? 'bg-[#0a0a0a]/90 border border-gray-800 shadow-[0_0_50px_rgba(255,255,255,0.02)]' : 'bg-white/80 border border-white/40 shadow-xl';
+  
+  // Adjusted for mobile transparency to see 3D objects behind the card
+  const cardBg = isDarkMode 
+    ? 'bg-[#0a0a0a]/65 border border-gray-800 shadow-[0_0_50px_rgba(255,255,255,0.02)]' 
+    : 'bg-white/70 border border-white/40 shadow-xl';
 
   const jumpToPage = useCallback((index: number) => {
     if (containerRef.current) {
@@ -280,6 +282,22 @@ export default function Home() {
       setIsNavOpen(false); 
     }
   }, []);
+
+  // Handle Scroll to update active page state for UI elements naturally
+  const handleScroll = (e: React.UIEvent<HTMLElement>) => {
+    const { scrollTop, clientHeight } = e.currentTarget;
+    const pageIndex = Math.round(scrollTop / clientHeight);
+    
+    if (pageIndex !== activePage) {
+      setActivePage(pageIndex);
+    }
+    
+    // Trigger Wizard exactly once on page 7
+    if (pageIndex === 7 && !hasShownWizardRef.current) {
+      setShowWizardModal(true);
+      hasShownWizardRef.current = true;
+    }
+  };
 
   const dir = language === 'fa' ? 'rtl' : 'ltr';
 
@@ -335,20 +353,21 @@ export default function Home() {
             
             <DataParticles count={isMobile ? 300 : 1500} />
             
-            {/* Allow 3D objects to render on mobile too, but they will be less demanding due to low dpr and no post-processing */}
+            {/* Always load the scene controller so 3D objects are available on both mobile and desktop */}
             <SceneController 
+              isMobile={isMobile}
               scrollContainerRef={containerRef} 
-              onPageChange={(page) => {
-                setActivePage(page);
-                if (page === 3 && !showWizardModal) setShowWizardModal(true); // Added check to prevent continuous state updates
-              }} 
             />
           </Suspense>
         </Canvas>
       </div>
 
       {/* Main Content Overlay */}
-      <section ref={containerRef} className="absolute inset-0 z-10 overflow-y-auto overflow-x-hidden scroll-smooth snap-y snap-mandatory pointer-events-auto">
+      <section 
+        ref={containerRef} 
+        onScroll={handleScroll}
+        className="absolute inset-0 z-10 overflow-y-auto overflow-x-hidden scroll-smooth snap-y snap-mandatory pointer-events-auto"
+      >
         
         {/* Page 0: Hero Section */}
         <div className="w-full h-screen snap-start flex flex-col justify-center items-center text-center px-4 md:px-6 pointer-events-none relative z-20 mt-8 md:mt-0">
@@ -386,7 +405,7 @@ export default function Home() {
 
         {/* Page 1: Intro Section */}
         <div className="w-full h-screen snap-start flex flex-col justify-center items-center px-4 md:px-24 pointer-events-none relative z-20">
-          <div className={`w-full max-w-5xl ${cardBg} p-8 md:p-16 rounded-3xl md:rounded-[3rem] backdrop-blur-3xl pointer-events-auto transition-colors duration-500 text-center shadow-2xl mt-12 md:mt-0 max-h-[85vh] overflow-y-auto scrollbar-hide`}>
+          <div className={`w-full max-w-5xl ${cardBg} p-8 md:p-16 rounded-3xl md:rounded-[3rem] backdrop-blur-xl pointer-events-auto transition-colors duration-500 text-center shadow-2xl mt-12 md:mt-0 max-h-[85vh] overflow-y-auto scrollbar-hide`}>
             
             <h2 className={`text-2xl sm:text-3xl md:text-6xl font-black ${textHeading} mb-4 md:mb-6 tracking-tighter uppercase leading-tight`}>
               {t.introTitle}
@@ -431,12 +450,12 @@ export default function Home() {
             : (isRightSide ? 'lg:flex-row-reverse' : 'lg:flex-row');
 
           return (
-            <div key={study.id} className="w-full h-screen snap-start flex items-center justify-center pointer-events-none relative z-20 overflow-hidden pt-20 pb-24 lg:pt-0 lg:pb-0">
+            <div key={study.id} className="w-full h-screen snap-start flex items-center justify-center pointer-events-none relative z-20 overflow-hidden pt-32 pb-24 lg:pt-0 lg:pb-0">
               <div className={`w-full h-full max-w-[95vw] lg:max-w-[92vw] 2xl:max-w-[100rem] mx-auto flex flex-col ${flexLayoutDesktop} items-center`}>
                 
                 {/* Content Box (1/2 width on desktop, full on mobile) */}
                 <div className="w-full lg:w-1/2 px-2 lg:px-12 flex items-center justify-center pointer-events-auto h-full lg:h-auto z-10">
-                  <div className={`w-full max-h-[85vh] lg:max-h-[80vh] flex flex-col ${cardBg} p-5 lg:p-8 rounded-2xl lg:rounded-3xl backdrop-blur-2xl overflow-hidden group ${theme.hover} transition-colors duration-500 shadow-xl`}>
+                  <div className={`w-full max-h-[75vh] lg:max-h-[80vh] flex flex-col ${cardBg} p-5 lg:p-8 rounded-2xl lg:rounded-3xl backdrop-blur-xl overflow-hidden group ${theme.hover} transition-colors duration-500 shadow-xl`}>
                     
                     <div className={`absolute top-0 w-full h-1 ${language === 'fa' ? 'right-0 bg-gradient-to-l' : 'left-0 bg-gradient-to-r'} ${theme.grad} opacity-50`}></div>
                     
@@ -475,8 +494,8 @@ export default function Home() {
         })}
       </section>
 
-      {/* Header - Fixed dark mode gradient issue */}
-      <header className={`fixed top-0 left-0 w-full p-4 lg:p-6 lg:px-12 z-50 flex justify-between items-center pointer-events-none bg-gradient-to-b ${isDarkMode ? 'from-[#050505] via-[#050505]/80' : 'from-[#f4f4f5] via-[#f4f4f5]/80'} to-transparent pb-8`} dir="ltr">
+      {/* Header - Fixed dark mode gradient issue using explicit Tailwind dark: classes */}
+      <header className={`fixed top-0 left-0 w-full p-4 lg:p-6 lg:px-12 z-50 flex justify-between items-center pointer-events-none bg-gradient-to-b from-[#f4f4f5] via-[#f4f4f5]/90 dark:from-[#050505] dark:via-[#050505]/90 to-transparent pb-8`} dir="ltr">
         <div className="flex flex-col gap-1 shrink-0">
           <div className="flex items-center gap-2 md:gap-3">
              <div className={`w-6 h-6 md:w-8 md:h-8 rounded relative flex items-center justify-center pointer-events-auto bg-transparent`}>
@@ -512,7 +531,7 @@ export default function Home() {
         </div>
       </header>
 
-      {/* Dynamic Pop-up Navigation - Fixed icon sync */}
+      {/* Dynamic Pop-up Navigation */}
       <div className={`fixed z-50 ${language === 'fa' ? 'right-4 md:right-8' : 'left-4 md:left-8'} bottom-6 md:top-1/2 md:-translate-y-1/2 md:bottom-auto pointer-events-auto`} dir="ltr">
         
         <button 
@@ -610,7 +629,7 @@ export default function Home() {
         <Terminal />
       </div>
 
-      {/* Modal TL;DR - Stop Propagation added to background & container */}
+      {/* Modal TL;DR - Fully isolated events */}
       {showTLDR && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 pointer-events-auto">
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowTLDR(false)}></div>
@@ -682,7 +701,7 @@ export default function Home() {
         </div>
       )}
 
-      {/* Wizard Call-to-Action Modal - Stop Propagation added */}
+      {/* Wizard Call-to-Action Modal - Fully isolated events */}
       {showWizardModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 pointer-events-auto">
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowWizardModal(false)}></div>
