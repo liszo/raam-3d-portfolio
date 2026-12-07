@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTheme } from '@/context/ThemeContext';
 import { WizardShell, OptionRow } from '@/components/WizardShell';
@@ -849,8 +849,8 @@ export default function TashkhisWizard() {
   const [orgName, setOrgName] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Generate a random 6-character plan code for this session
-  const [planCode] = useState(() => Math.random().toString(36).substring(2, 8).toUpperCase());
+// Generate a random 6-character plan code for this session
+  const [planCode, setPlanCode] = useState('');
 
   const isSkipRole = selectedGroup === 'G3' || selectedGroup === 'G4';
   const totalSteps = isSkipRole ? 8 : 9;
@@ -891,9 +891,14 @@ export default function TashkhisWizard() {
     } else if (step === 9) {
       // User clicked "View Results" on the Phone Gate
       setIsSubmitting(true);
+      
+      // ۱. کد تصادفی را دقیقاً در لحظه سابمیت تولید می‌کنیم
+      const newPlanCode = Math.random().toString(36).substring(2, 8).toUpperCase();
+      setPlanCode(newPlanCode);
+
       try {
         const payload = {
-          code: planCode,
+          code: newPlanCode, // ۲. اینجا کد جدید را برای دیتابیس می‌فرستیم
           name: userName,
           phone: userPhone,
           org_name: orgName,
