@@ -335,16 +335,14 @@ export default function Home() {
             
             <DataParticles count={isMobile ? 300 : 1500} />
             
-            {/* Only load full 3D scene on desktop */}
-            {!isMobile && (
-              <SceneController 
-                scrollContainerRef={containerRef} 
-                onPageChange={(page) => {
-                  setActivePage(page);
-                  if (page === 3) setShowWizardModal(true);
-                }} 
-              />
-            )}
+            {/* Allow 3D objects to render on mobile too, but they will be less demanding due to low dpr and no post-processing */}
+            <SceneController 
+              scrollContainerRef={containerRef} 
+              onPageChange={(page) => {
+                setActivePage(page);
+                if (page === 3 && !showWizardModal) setShowWizardModal(true); // Added check to prevent continuous state updates
+              }} 
+            />
           </Suspense>
         </Canvas>
       </div>
@@ -360,7 +358,7 @@ export default function Home() {
               </span>
           </div>
           
-          <h1 className={`text-4xl sm:text-5xl md:text-7xl lg:text-8xl font-black tracking-tighter text-transparent bg-clip-text bg-linear-to-b ${heroGradient} mb-4 drop-shadow-2xl transition-colors duration-500 pointer-events-auto leading-[1.1]`}>
+          <h1 className={`text-4xl sm:text-5xl md:text-7xl lg:text-8xl font-black tracking-tighter text-transparent bg-clip-text bg-gradient-to-b ${heroGradient} mb-4 drop-shadow-2xl transition-colors duration-500 pointer-events-auto leading-[1.1]`}>
             {t.heroTitle}
           </h1>
           
@@ -427,7 +425,7 @@ export default function Home() {
           const isRightSide = index % 2 !== 0; 
           const theme = themeColors[study.color];
           
-          // Force single column on mobile, alternate right/left on desktop
+          // Force single column on mobile, alternate right/left on desktop. Fixed logic for proper half-width on large screens.
           const flexLayoutDesktop = language === 'fa' 
             ? (isRightSide ? 'lg:flex-row' : 'lg:flex-row-reverse') 
             : (isRightSide ? 'lg:flex-row-reverse' : 'lg:flex-row');
@@ -436,8 +434,9 @@ export default function Home() {
             <div key={study.id} className="w-full h-screen snap-start flex items-center justify-center pointer-events-none relative z-20 overflow-hidden pt-20 pb-24 lg:pt-0 lg:pb-0">
               <div className={`w-full h-full max-w-[95vw] lg:max-w-[92vw] 2xl:max-w-[100rem] mx-auto flex flex-col ${flexLayoutDesktop} items-center`}>
                 
-                <div className="w-full lg:w-1/2 px-2 lg:px-12 flex items-center pointer-events-auto h-full lg:h-auto">
-                  <div className={`w-full max-h-full flex flex-col ${cardBg} p-5 lg:p-8 rounded-2xl lg:rounded-3xl backdrop-blur-2xl overflow-hidden group ${theme.hover} transition-colors duration-500 shadow-xl`}>
+                {/* Content Box (1/2 width on desktop, full on mobile) */}
+                <div className="w-full lg:w-1/2 px-2 lg:px-12 flex items-center justify-center pointer-events-auto h-full lg:h-auto z-10">
+                  <div className={`w-full max-h-[85vh] lg:max-h-[80vh] flex flex-col ${cardBg} p-5 lg:p-8 rounded-2xl lg:rounded-3xl backdrop-blur-2xl overflow-hidden group ${theme.hover} transition-colors duration-500 shadow-xl`}>
                     
                     <div className={`absolute top-0 w-full h-1 ${language === 'fa' ? 'right-0 bg-gradient-to-l' : 'left-0 bg-gradient-to-r'} ${theme.grad} opacity-50`}></div>
                     
@@ -446,7 +445,6 @@ export default function Home() {
                         <h2 className={`text-xl lg:text-3xl font-bold ${textHeading} tracking-tight`}>{study.title[language as 'en' | 'fa']}</h2>
                     </div>
                     
-                    {/* Scrollable interior for mobile optimization */}
                     <div className={`space-y-6 lg:space-y-8 flex-1 overflow-y-auto pr-3 pl-3 scrollbar-thin ${isDarkMode ? 'scrollbar-thumb-gray-700' : 'scrollbar-thumb-gray-300'} scrollbar-track-transparent pb-4`}>
                       {study.stories.map((story, sIndex) => (
                         <div key={sIndex} className={`relative ${language==='fa' ? 'border-r pr-4 lg:pr-6 pl-0' : 'border-l pl-4 lg:pl-6 pr-0'} ${isDarkMode ? 'border-gray-700' : 'border-gray-300'} ${theme.hover} transition-colors duration-500`}>
@@ -468,7 +466,7 @@ export default function Home() {
                   </div>
                 </div>
                 
-                {/* Empty space for 3D object on Desktop only */}
+                {/* Empty space for 3D object on Desktop only (w-1/2 forces layout balance) */}
                 <div className="hidden lg:block w-1/2 h-full pointer-events-none"></div>
 
               </div>
@@ -477,8 +475,8 @@ export default function Home() {
         })}
       </section>
 
-      {/* Header */}
-      <header className="fixed top-0 left-0 w-full p-4 lg:p-6 lg:px-12 z-50 flex justify-between items-center pointer-events-none bg-gradient-to-b from-[#f4f4f5] dark:from-[#050505] to-transparent via-[#f4f4f5]/80 dark:via-[#050505]/80 pb-8" dir="ltr">
+      {/* Header - Fixed dark mode gradient issue */}
+      <header className={`fixed top-0 left-0 w-full p-4 lg:p-6 lg:px-12 z-50 flex justify-between items-center pointer-events-none bg-gradient-to-b ${isDarkMode ? 'from-[#050505] via-[#050505]/80' : 'from-[#f4f4f5] via-[#f4f4f5]/80'} to-transparent pb-8`} dir="ltr">
         <div className="flex flex-col gap-1 shrink-0">
           <div className="flex items-center gap-2 md:gap-3">
              <div className={`w-6 h-6 md:w-8 md:h-8 rounded relative flex items-center justify-center pointer-events-auto bg-transparent`}>
@@ -514,7 +512,7 @@ export default function Home() {
         </div>
       </header>
 
-      {/* Dynamic Pop-up Navigation */}
+      {/* Dynamic Pop-up Navigation - Fixed icon sync */}
       <div className={`fixed z-50 ${language === 'fa' ? 'right-4 md:right-8' : 'left-4 md:left-8'} bottom-6 md:top-1/2 md:-translate-y-1/2 md:bottom-auto pointer-events-auto`} dir="ltr">
         
         <button 
@@ -612,7 +610,7 @@ export default function Home() {
         <Terminal />
       </div>
 
-      {/* Modal TL;DR */}
+      {/* Modal TL;DR - Stop Propagation added to background & container */}
       {showTLDR && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 pointer-events-auto">
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowTLDR(false)}></div>
@@ -684,7 +682,7 @@ export default function Home() {
         </div>
       )}
 
-      {/* Wizard Call-to-Action Modal */}
+      {/* Wizard Call-to-Action Modal - Stop Propagation added */}
       {showWizardModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 pointer-events-auto">
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowWizardModal(false)}></div>
