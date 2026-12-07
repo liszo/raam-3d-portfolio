@@ -5,6 +5,8 @@ import { useRouter, useParams } from 'next/navigation';
 import { useTheme } from '@/context/ThemeContext';
 import { supabase } from '@/lib/supabase';
 
+export const dynamic = 'force-dynamic';
+
 type LeadData = {
   id: string;
   code: string;
