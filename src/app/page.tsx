@@ -495,8 +495,7 @@ export default function Home() {
       </section>
 
       {/* Header - Fixed dark mode gradient issue using explicit Tailwind dark: classes */}
-      <header className={`fixed top-0 left-0 w-full p-4 lg:p-6 lg:px-12 z-50 flex justify-between items-center pointer-events-none bg-gradient-to-b from-[#f4f4f5] via-[#f4f4f5]/90 dark:from-[#050505] dark:via-[#050505]/90 to-transparent pb-8`} dir="ltr">
-        <div className="flex flex-col gap-1 shrink-0">
+      <header className={`fixed top-0 left-0 w-full p-4 lg:p-6 lg:px-12 z-50 flex justify-between items-center pointer-events-none bg-gradient-to-b ${isDarkMode ? 'from-[#050505] via-[#050505]/90' : 'from-[#f4f4f5] via-[#f4f4f5]/90'} to-transparent pb-8`} dir="ltr">        <div className="flex flex-col gap-1 shrink-0">
           <div className="flex items-center gap-2 md:gap-3">
              <div className={`w-6 h-6 md:w-8 md:h-8 rounded relative flex items-center justify-center pointer-events-auto bg-transparent`}>
                 <Image src="/54439597.png" alt="Raam Logo" width={32} height={32} className={`object-contain ${isDarkMode ? 'invert opacity-90' : 'opacity-80'}`} />
